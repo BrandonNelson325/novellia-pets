@@ -8,6 +8,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { createVaccine, updateVaccine, getVaccinesByPet } from '../../src/db/records';
 import { FormField } from '../../src/components/FormField';
+import { scheduleVaccineReminder, getNextVaccineDate } from '../../src/utils/notifications';
+import { getPetById } from '../../src/db/pets';
 import { toISODate } from '../../src/utils/dates';
 import { theme } from '../../src/theme';
 
@@ -45,6 +47,13 @@ export default function VaccineFormScreen() {
         await updateVaccine(Number(recordId), name, toISODate(date));
       } else {
         await createVaccine(Number(petId), name, toISODate(date));
+
+        // Schedule a reminder for 1 year from vaccine date
+        const pet = await getPetById(Number(petId));
+        if (pet) {
+          const nextDue = getNextVaccineDate(toISODate(date));
+          await scheduleVaccineReminder(pet.name, name, nextDue);
+        }
       }
       router.back();
     } catch {
