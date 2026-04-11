@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Novellia Pets",
+    "slug": "novellia-pets",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/logo.png",
+    "scheme": "novellia-pets",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#3A0E10",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.novellia.pets",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Novellia Pets needs camera access to take photos of your pets.",
+        "NSPhotoLibraryUsageDescription": "Novellia Pets needs photo library access to select pet photos."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#3A0E10"
+      },
+      "package": "com.novellia.pets",
+      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE", "SCHEDULE_EXACT_ALARM"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Novellia Pets needs access to your photos to add pet pictures.",
+          "cameraPermission": "Novellia Pets needs access to your camera to take pet photos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/logo.png",
+          "color": "#E8532C"
+        }
+      ]
+    ]
+  }
+}
