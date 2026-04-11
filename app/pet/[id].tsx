@@ -11,6 +11,7 @@ import { getAllergiesByPet, deleteAllergy } from '../../src/db/records';
 import { getMedicationsByPet, deleteMedication } from '../../src/db/records';
 import { RecordCard } from '../../src/components/RecordCard';
 import { BreedHealthAlerts } from '../../src/components/BreedHealthAlerts';
+import { sharePetSummaryPDF } from '../../src/utils/share';
 import { ANIMAL_TYPES } from '../../src/types';
 import { getAge, formatDateShort } from '../../src/utils/dates';
 import { theme } from '../../src/theme';
@@ -77,6 +78,9 @@ export default function PetDetailScreen() {
           title: pet.name,
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 16 }}>
+              <TouchableOpacity onPress={() => sharePetSummaryPDF({ pet, vaccines, allergies, medications })}>
+                <Ionicons name="share-outline" size={22} color={theme.colors.textOnDark} />
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push(`/pet/add?petId=${pet.id}`)}>
                 <Ionicons name="pencil" size={22} color={theme.colors.textOnDark} />
               </TouchableOpacity>
