@@ -19,6 +19,8 @@ async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
       password_hash TEXT NOT NULL,
       security_question TEXT NOT NULL,
       security_answer_hash TEXT NOT NULL,
+      display_name TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
       created_at TEXT DEFAULT (datetime('now'))
     );
 
@@ -64,12 +66,27 @@ async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
       created_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS dismissed_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pet_id INTEGER NOT NULL,
+      alert_key TEXT NOT NULL,
+      dismissed_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE,
+      UNIQUE(pet_id, alert_key)
+    );
   `);
+
+  // Add columns for existing databases (safe to run multiple times)
+  try { await database.execAsync(`ALTER TABLE users ADD COLUMN display_name TEXT DEFAULT ''`); } catch {}
+  try { await database.execAsync(`ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''`); } catch {}
+  try { await database.execAsync(`CREATE TABLE IF NOT EXISTS dismissed_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, pet_id INTEGER NOT NULL, alert_key TEXT NOT NULL, dismissed_at TEXT DEFAULT (datetime('now')), FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE, UNIQUE(pet_id, alert_key))`); } catch {}
 }
 
 export async function resetDatabase(): Promise<void> {
   const database = await getDatabase();
   await database.execAsync(`
+    DROP TABLE IF EXISTS dismissed_alerts;
     DROP TABLE IF EXISTS medications;
     DROP TABLE IF EXISTS allergies;
     DROP TABLE IF EXISTS vaccines;
