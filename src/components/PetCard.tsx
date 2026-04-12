@@ -8,9 +8,10 @@ import { theme } from '../theme';
 interface Props {
   pet: Pet;
   onPress: () => void;
+  alertCount?: number;
 }
 
-export function PetCard({ pet, onPress }: Props) {
+export function PetCard({ pet, onPress, alertCount }: Props) {
   const animalInfo = ANIMAL_TYPES.find((a) => a.value === pet.animal_type);
 
   return (
@@ -31,7 +32,13 @@ export function PetCard({ pet, onPress }: Props) {
           <Text style={styles.age}>{getAge(pet.date_of_birth)}</Text>
         )}
       </View>
-      <Ionicons name="chevron-forward" size={24} color={theme.colors.disabled} />
+      {alertCount && alertCount > 0 ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{alertCount}</Text>
+        </View>
+      ) : (
+        <Ionicons name="chevron-forward" size={24} color={theme.colors.disabled} />
+      )}
     </TouchableOpacity>
   );
 }
@@ -60,4 +67,10 @@ const styles = StyleSheet.create({
   name: { ...theme.typography.h3, color: theme.colors.textPrimary },
   detail: { ...theme.typography.bodySmall, color: theme.colors.textSecondary, marginTop: 2 },
   age: { ...theme.typography.caption, color: theme.colors.primary, marginTop: 2 },
+  badge: {
+    minWidth: 24, height: 24, borderRadius: 12,
+    backgroundColor: theme.colors.danger, justifyContent: 'center',
+    alignItems: 'center', paddingHorizontal: 6,
+  },
+  badgeText: { ...theme.typography.caption, color: theme.colors.textOnPrimary, fontWeight: '700' },
 });
