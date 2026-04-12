@@ -38,6 +38,8 @@ export interface User {
   password_hash: string;
   security_question: string;
   security_answer_hash: string;
+  display_name: string;
+  phone: string;
   created_at: string;
 }
 
@@ -78,4 +80,15 @@ export interface Medication {
   dosage: string;
   instructions: string;
   created_at: string;
+}
+
+export interface HealthInsight {
+  key: string;
+  type: 'vaccine_overdue' | 'vaccine_missing' | 'screening_due' | 'age_milestone' | 'breed_watch';
+  priority: 'urgent' | 'high' | 'medium' | 'low';
+  title: string;
+  description: string;
+  actionType: 'add_vaccine' | 'schedule_vet' | 'add_record' | 'info_only';
+  actionLabel: string;
+  actionParams?: { petId: number; prefillName?: string };
 }
