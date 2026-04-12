@@ -24,11 +24,6 @@ Scan the QR code with Expo Go (iOS/Android) or press `i` for iOS simulator / `a`
 - **Medical records** — Track vaccines, allergies, and medications for each pet
 - **Pet profiles** — Detailed view with all medical history in tabbed layout
 
-### Extra Credit
-- **Symptom checker** — Step-by-step wizard that assesses symptom urgency with actionable guidance
-- **Breed health alerts** — Breed-specific genetic predispositions and recommended screenings
-- **Shareable health summary** — Generate and share a PDF health report via native share sheet
-
 ### Mobile Features
 - Camera and photo library for pet profile pictures
 - Native date pickers for birthdays and vaccine dates

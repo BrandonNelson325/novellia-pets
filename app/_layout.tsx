@@ -37,10 +37,11 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="pet/add" options={{ title: 'Add Pet', presentation: 'modal' }} />
-        <Stack.Screen name="pet/[id]" options={{ title: 'Pet Details' }} />
+        <Stack.Screen name="pet/[id]" options={{ title: 'Pet Details', headerBackTitle: 'Back' }} />
         <Stack.Screen name="record/vaccine" options={{ title: 'Vaccine Record', presentation: 'modal' }} />
         <Stack.Screen name="record/allergy" options={{ title: 'Allergy Record', presentation: 'modal' }} />
         <Stack.Screen name="record/medication" options={{ title: 'Medication Record', presentation: 'modal' }} />

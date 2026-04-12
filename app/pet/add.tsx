@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, Image, StyleSheet,
   ScrollView, ActivityIndicator, Alert, Platform,
+  KeyboardAvoidingView, Keyboard,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -99,7 +100,16 @@ export default function AddEditPetScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+    <ScrollView
+      style={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
       <TouchableOpacity style={styles.photoSection} onPress={showImageOptions}>
         {photoUri ? (
           <Image source={{ uri: photoUri }} style={styles.photo} />
@@ -118,22 +128,40 @@ export default function AddEditPetScreen() {
 
         <View style={styles.dateSection}>
           <Text style={styles.dateLabel}>Date of Birth</Text>
-          <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-            <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} />
-            <Text style={styles.dateText}>
-              {dateOfBirth ? dateOfBirth.toLocaleDateString() : 'Select date'}
-            </Text>
-          </TouchableOpacity>
-          {showDatePicker && (
-            <DateTimePicker
-              value={dateOfBirth ?? new Date()}
-              mode="date"
-              maximumDate={new Date()}
-              onChange={(event, date) => {
-                setShowDatePicker(Platform.OS === 'ios');
-                if (date) setDateOfBirth(date);
-              }}
-            />
+          {Platform.OS === 'ios' ? (
+            <View style={styles.dateButton}>
+              <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} />
+              <DateTimePicker
+                value={dateOfBirth ?? new Date()}
+                mode="date"
+                display="compact"
+                maximumDate={new Date()}
+                onChange={(event, date) => {
+                  if (date) setDateOfBirth(date);
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          ) : (
+            <>
+              <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+                <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} />
+                <Text style={styles.dateText}>
+                  {dateOfBirth ? dateOfBirth.toLocaleDateString() : 'Select date'}
+                </Text>
+              </TouchableOpacity>
+              {showDatePicker && (
+                <DateTimePicker
+                  value={dateOfBirth ?? new Date()}
+                  mode="date"
+                  maximumDate={new Date()}
+                  onChange={(event, date) => {
+                    setShowDatePicker(false);
+                    if (date) setDateOfBirth(date);
+                  }}
+                />
+              )}
+            </>
           )}
         </View>
 
@@ -148,8 +176,16 @@ export default function AddEditPetScreen() {
             <Text style={styles.saveButtonText}>{isEdit ? 'Update Pet' : 'Add Pet'}</Text>
           )}
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={() => router.back()}
+        >
+          <Text style={styles.cancelButtonText}>Cancel</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -183,4 +219,9 @@ const styles = StyleSheet.create({
   },
   saveButtonDisabled: { opacity: 0.6 },
   saveButtonText: { ...theme.typography.button, color: theme.colors.textOnPrimary },
+  cancelButton: {
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: 14, alignItems: 'center', marginTop: theme.spacing.sm,
+  },
+  cancelButtonText: { ...theme.typography.button, color: theme.colors.textSecondary },
 });

@@ -6,7 +6,6 @@ import {
 import { Link } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 import { FormField } from '../../src/components/FormField';
-import { SECURITY_QUESTIONS } from '../../src/types';
 import { theme } from '../../src/theme';
 
 export default function SignUpScreen() {
@@ -14,12 +13,10 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [selectedQuestion, setSelectedQuestion] = useState(0);
-  const [securityAnswer, setSecurityAnswer] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleSignUp() {
-    if (!email.trim() || !password || !confirmPassword || !securityAnswer.trim()) {
+    if (!email.trim() || !password || !confirmPassword) {
       Alert.alert('Missing Fields', 'Please fill out all fields.');
       return;
     }
@@ -32,7 +29,7 @@ export default function SignUpScreen() {
       return;
     }
     setLoading(true);
-    const error = await signUp(email, password, SECURITY_QUESTIONS[selectedQuestion], securityAnswer);
+    const error = await signUp(email, password, '', '');
     setLoading(false);
     if (error) Alert.alert('Sign Up Failed', error);
   }
@@ -60,7 +57,7 @@ export default function SignUpScreen() {
 
           <View style={styles.betaWarning}>
             <Text style={styles.betaText}>
-              Beta: Please do not use a personal or sensitive password for this account.
+              Demo: Please do not use a personal or sensitive password for this account.
             </Text>
           </View>
 
@@ -88,30 +85,6 @@ export default function SignUpScreen() {
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
-          />
-
-          <View style={styles.questionContainer}>
-            <Text style={styles.questionLabel}>Security Question</Text>
-            {SECURITY_QUESTIONS.map((q, i) => (
-              <TouchableOpacity
-                key={i}
-                style={[styles.questionOption, selectedQuestion === i && styles.questionSelected]}
-                onPress={() => setSelectedQuestion(i)}
-              >
-                <View style={[styles.radio, selectedQuestion === i && styles.radioSelected]} />
-                <Text style={[styles.questionText, selectedQuestion === i && styles.questionTextSelected]}>
-                  {q}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <FormField
-            label="Security Answer"
-            placeholder="Your answer (used for password recovery)"
-            value={securityAnswer}
-            onChangeText={setSecurityAnswer}
-            autoCapitalize="none"
           />
 
           <TouchableOpacity
@@ -163,33 +136,6 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.lg,
   },
   betaText: { ...theme.typography.bodySmall, color: '#664D03' },
-  questionContainer: { marginBottom: theme.spacing.md },
-  questionLabel: {
-    ...theme.typography.bodySmall,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginBottom: theme.spacing.sm,
-  },
-  questionOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.xs,
-    borderRadius: theme.borderRadius.sm,
-  },
-  questionSelected: { backgroundColor: '#FEF0EC' },
-  radio: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: theme.colors.border,
-    marginRight: theme.spacing.sm,
-  },
-  radioSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
-  questionText: { ...theme.typography.bodySmall, color: theme.colors.textSecondary, flex: 1 },
-  questionTextSelected: { color: theme.colors.primary, fontWeight: '500' },
   button: {
     backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.md,

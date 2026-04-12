@@ -69,3 +69,16 @@ export async function resetPassword(
   );
   return true;
 }
+
+export async function updateUserProfile(
+  userId: number,
+  displayName: string,
+  phone: string
+): Promise<User | null> {
+  const db = await getDatabase();
+  await db.runAsync(
+    'UPDATE users SET display_name = ?, phone = ? WHERE id = ?',
+    [displayName.trim(), phone.trim(), userId]
+  );
+  return db.getFirstAsync<User>('SELECT * FROM users WHERE id = ?', [userId]);
+}

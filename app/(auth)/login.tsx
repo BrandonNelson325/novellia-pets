@@ -82,12 +82,6 @@ export default function LoginScreen() {
                 <Text style={styles.link}>Don't have an account? <Text style={styles.linkBold}>Sign Up</Text></Text>
               </TouchableOpacity>
             </Link>
-
-            <Link href="/(auth)/forgot-password" asChild>
-              <TouchableOpacity style={{ marginTop: theme.spacing.sm }}>
-                <Text style={styles.link}>Forgot Password?</Text>
-              </TouchableOpacity>
-            </Link>
           </View>
         </View>
       </ScrollView>

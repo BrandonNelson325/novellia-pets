@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { createUser, loginUser, resetPassword as resetPw, getUserByEmail } from '../db/users';
+import { createUser, loginUser, resetPassword as resetPw, getUserByEmail, updateUserProfile } from '../db/users';
 import type { User } from '../types';
 
 interface AuthState {
@@ -19,6 +19,7 @@ interface AuthState {
     securityAnswer: string,
     newPassword: string
   ) => Promise<string | null>;
+  updateProfile: (displayName: string, phone: string) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -90,8 +91,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return null;
   }, []);
 
+  const updateProfile = useCallback(async (displayName: string, phone: string): Promise<string | null> => {
+    if (!user) return 'Not logged in.';
+    const updated = await updateUserProfile(user.id, displayName, phone);
+    if (!updated) return 'Failed to update profile.';
+    setUser(updated);
+    return null;
+  }, [user]);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signUp, logout, resetPassword }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signUp, logout, resetPassword, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

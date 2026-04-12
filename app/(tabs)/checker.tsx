@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert,
+  View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, TextInput,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -39,6 +39,7 @@ export default function CheckerScreen() {
   const [duration, setDuration] = useState<SymptomSelection['duration'] | null>(null);
   const [severity, setSeverity] = useState<SymptomSelection['severity'] | null>(null);
   const [selectedRedFlags, setSelectedRedFlags] = useState<string[]>([]);
+  const [otherText, setOtherText] = useState('');
   const [result, setResult] = useState<UrgencyResult | null>(null);
 
   useFocusEffect(
@@ -54,6 +55,7 @@ export default function CheckerScreen() {
     setDuration(null);
     setSeverity(null);
     setSelectedRedFlags([]);
+    setOtherText('');
     setResult(null);
   }
 
@@ -92,13 +94,37 @@ export default function CheckerScreen() {
     );
   }
 
+  const EMERGENCY_KEYWORDS = [
+    'bleeding', 'blood', 'seizure', 'convulsion', 'unconscious', 'unresponsive',
+    'not breathing', 'choking', 'poison', 'toxic', 'ate', 'swallowed',
+    'paralyz', 'collapse', 'faint', 'broken', 'fracture', 'hit by',
+    'trauma', 'eye injury', 'snake', 'bite', 'sting', 'bloat',
+    'distended', 'swollen abdomen', 'cant walk', 'can\'t walk', 'unable to move',
+  ];
+
+  function interpretOtherText(text: string): boolean {
+    const lower = text.toLowerCase();
+    return EMERGENCY_KEYWORDS.some((kw) => lower.includes(kw));
+  }
+
   function handleFinish() {
+    const flags = [...selectedRedFlags];
+    if (otherText.trim()) {
+      if (interpretOtherText(otherText)) {
+        flags.push('other_emergency');
+      }
+    }
     const urgency = calculateUrgency({
       symptoms: selectedSymptoms,
       duration: duration!,
       severity: severity!,
-      redFlags: selectedRedFlags,
+      redFlags: flags,
     });
+    // If they wrote something in "other" that wasn't a red flag keyword,
+    // append it as extra context in the tips
+    if (otherText.trim() && !interpretOtherText(otherText)) {
+      urgency.tips.push(`You also mentioned: "${otherText.trim()}" — share this with your vet.`);
+    }
     setResult(urgency);
     setStep('result');
   }
@@ -237,9 +263,32 @@ export default function CheckerScreen() {
               </TouchableOpacity>
             );
           })}
+          <View style={styles.otherContainer}>
+            <Text style={styles.otherLabel}>Something else?</Text>
+            <TextInput
+              style={styles.otherInput}
+              placeholder="Describe what you're seeing..."
+              placeholderTextColor={theme.colors.disabled}
+              value={otherText}
+              onChangeText={setOtherText}
+              multiline
+              numberOfLines={2}
+            />
+            {otherText.trim().length > 0 && (
+              <Text style={[
+                styles.otherHint,
+                interpretOtherText(otherText) ? { color: theme.colors.danger } : { color: theme.colors.textSecondary },
+              ]}>
+                {interpretOtherText(otherText)
+                  ? 'This sounds like it could be an emergency.'
+                  : 'This will be included in your results for your vet.'}
+              </Text>
+            )}
+          </View>
+
           <TouchableOpacity style={styles.nextButton} onPress={handleFinish}>
             <Text style={styles.nextButtonText}>
-              {selectedRedFlags.length === 0 ? 'None of These — Get Results' : 'Get Results'}
+              {selectedRedFlags.length === 0 && !otherText.trim() ? 'None of These — Get Results' : 'Get Results'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -315,6 +364,27 @@ const styles = StyleSheet.create({
   checkOptionDanger: { backgroundColor: '#FFEBEE' },
   checkLabel: { ...theme.typography.body, color: theme.colors.textPrimary, flex: 1 },
   checkLabelSelected: { color: theme.colors.primary, fontWeight: '500' },
+  otherContainer: {
+    marginTop: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+  },
+  otherLabel: {
+    ...theme.typography.bodySmall, fontWeight: '600',
+    color: theme.colors.textPrimary, marginBottom: theme.spacing.sm,
+  },
+  otherInput: {
+    backgroundColor: theme.colors.inputBackground,
+    borderWidth: 1, borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md, paddingVertical: 12,
+    ...theme.typography.body, color: theme.colors.textPrimary,
+    minHeight: 60, textAlignVertical: 'top',
+  },
+  otherHint: {
+    ...theme.typography.caption, marginTop: theme.spacing.xs, fontStyle: 'italic',
+  },
   nextButton: {
     backgroundColor: theme.colors.primary, borderRadius: theme.borderRadius.md,
     paddingVertical: 16, alignItems: 'center', marginTop: theme.spacing.lg,

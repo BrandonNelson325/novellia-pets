@@ -12,7 +12,6 @@ import { getMedicationsByPet } from '../../src/db/records';
 import { getDismissedAlerts } from '../../src/db/alerts';
 import { analyzeHealth } from '../../src/utils/healthAnalyzer';
 import { PetCard } from '../../src/components/PetCard';
-import { HealthBanner } from '../../src/components/HealthBanner';
 import { EmptyState } from '../../src/components/EmptyState';
 import type { Pet, HealthInsight } from '../../src/types';
 import { theme } from '../../src/theme';
@@ -53,28 +52,11 @@ export default function PetListScreen() {
     setRefreshing(false);
   }
 
-  // Find the most urgent insight across all pets
-  const topInsight = petsWithInsights
-    .flatMap((p) => p.insights.map((i) => ({ insight: i, petName: p.pet.name, petId: p.pet.id })))
-    .sort((a, b) => {
-      const order = { urgent: 0, high: 1, medium: 2, low: 3 };
-      return order[a.insight.priority] - order[b.insight.priority];
-    })[0];
-
   return (
     <View style={styles.container}>
       <FlatList
         data={petsWithInsights}
         keyExtractor={(item) => item.pet.id.toString()}
-        ListHeaderComponent={
-          topInsight ? (
-            <HealthBanner
-              insight={topInsight.insight}
-              petName={topInsight.petName}
-              onPress={() => router.push(`/pet/${topInsight.petId}`)}
-            />
-          ) : null
-        }
         renderItem={({ item }) => (
           <PetCard
             pet={item.pet}

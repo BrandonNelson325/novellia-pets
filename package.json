@@ -1,7 +1,7 @@
 {
   "name": "novellia-pets",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -10,10 +10,12 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
+    "@react-native-community/datetimepicker": "^8.4.4",
     "expo": "~54.0.33",
     "expo-crypto": "~15.0.8",
     "expo-font": "~14.0.11",
     "expo-image-picker": "~17.0.10",
+    "expo-linking": "~8.0.11",
     "expo-notifications": "~0.32.16",
     "expo-print": "~15.0.8",
     "expo-router": "~6.0.23",
