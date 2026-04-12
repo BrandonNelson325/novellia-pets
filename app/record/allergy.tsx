@@ -12,7 +12,7 @@ import { theme } from '../../src/theme';
 
 export default function AllergyFormScreen() {
   const router = useRouter();
-  const { petId, recordId } = useLocalSearchParams<{ petId: string; recordId?: string }>();
+  const { petId, recordId, prefillName } = useLocalSearchParams<{ petId: string; recordId?: string; prefillName?: string }>();
   const isEdit = !!recordId;
 
   const [name, setName] = useState('');
@@ -23,6 +23,10 @@ export default function AllergyFormScreen() {
   useEffect(() => {
     if (isEdit) loadRecord();
   }, [recordId]);
+
+  useEffect(() => {
+    if (prefillName && !isEdit) setName(decodeURIComponent(prefillName));
+  }, [prefillName]);
 
   async function loadRecord() {
     const allergies = await getAllergiesByPet(Number(petId));
