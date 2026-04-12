@@ -9,15 +9,16 @@ import { getPetById, deletePet } from '../../src/db/pets';
 import { getVaccinesByPet, deleteVaccine } from '../../src/db/records';
 import { getAllergiesByPet, deleteAllergy } from '../../src/db/records';
 import { getMedicationsByPet, deleteMedication } from '../../src/db/records';
+import { getDismissedAlerts, dismissAlert } from '../../src/db/alerts';
+import { analyzeHealth } from '../../src/utils/healthAnalyzer';
 import { RecordCard } from '../../src/components/RecordCard';
+import { HealthInsightCard } from '../../src/components/HealthInsightCard';
 import { BreedHealthAlerts } from '../../src/components/BreedHealthAlerts';
 import { sharePetSummaryPDF } from '../../src/utils/share';
 import { ANIMAL_TYPES } from '../../src/types';
 import { getAge, formatDateShort } from '../../src/utils/dates';
 import { theme } from '../../src/theme';
-import type { Pet, Vaccine, Allergy, Medication } from '../../src/types';
-
-type RecordTab = 'vaccines' | 'allergies' | 'medications';
+import type { Pet, Vaccine, Allergy, Medication, HealthInsight } from '../../src/types';
 
 export default function PetDetailScreen() {
   const router = useRouter();
@@ -26,21 +27,25 @@ export default function PetDetailScreen() {
   const [vaccines, setVaccines] = useState<Vaccine[]>([]);
   const [allergies, setAllergies] = useState<Allergy[]>([]);
   const [medications, setMedications] = useState<Medication[]>([]);
-  const [activeTab, setActiveTab] = useState<RecordTab>('vaccines');
+  const [insights, setInsights] = useState<HealthInsight[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     const petId = Number(id);
-    const [p, v, a, m] = await Promise.all([
+    const [p, v, a, m, dismissed] = await Promise.all([
       getPetById(petId),
       getVaccinesByPet(petId),
       getAllergiesByPet(petId),
       getMedicationsByPet(petId),
+      getDismissedAlerts(petId),
     ]);
     setPet(p);
     setVaccines(v);
     setAllergies(a);
     setMedications(m);
+    if (p) {
+      setInsights(analyzeHealth(p, v, a, m, dismissed));
+    }
     setLoading(false);
   }, [id]);
 
@@ -56,6 +61,21 @@ export default function PetDetailScreen() {
     ]);
   }
 
+  async function handleDismiss(key: string) {
+    await dismissAlert(Number(id), key);
+    setInsights((prev) => prev.filter((i) => i.key !== key));
+  }
+
+  function handleInsightAction(insight: HealthInsight) {
+    if (insight.actionType === 'add_vaccine' && insight.actionParams) {
+      router.push(`/record/vaccine?petId=${insight.actionParams.petId}&prefillName=${encodeURIComponent(insight.actionParams.prefillName ?? '')}`);
+    } else if (insight.actionType === 'add_record') {
+      router.push(`/record/vaccine?petId=${pet!.id}`);
+    } else {
+      handleDismiss(insight.key);
+    }
+  }
+
   if (loading || !pet) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -65,11 +85,6 @@ export default function PetDetailScreen() {
   }
 
   const animalInfo = ANIMAL_TYPES.find((a) => a.value === pet.animal_type);
-  const tabs: { key: RecordTab; label: string; count: number }[] = [
-    { key: 'vaccines', label: 'Vaccines', count: vaccines.length },
-    { key: 'allergies', label: 'Allergies', count: allergies.length },
-    { key: 'medications', label: 'Meds', count: medications.length },
-  ];
 
   return (
     <>
@@ -81,9 +96,6 @@ export default function PetDetailScreen() {
               <TouchableOpacity onPress={() => sharePetSummaryPDF({ pet, vaccines, allergies, medications })}>
                 <Ionicons name="share-outline" size={22} color={theme.colors.textOnDark} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push(`/pet/add?petId=${pet.id}`)}>
-                <Ionicons name="pencil" size={22} color={theme.colors.textOnDark} />
-              </TouchableOpacity>
               <TouchableOpacity onPress={handleDeletePet}>
                 <Ionicons name="trash-outline" size={22} color={theme.colors.danger} />
               </TouchableOpacity>
@@ -92,6 +104,7 @@ export default function PetDetailScreen() {
         }}
       />
       <ScrollView style={styles.container}>
+        {/* Pet Header */}
         <View style={styles.header}>
           {pet.photo_uri ? (
             <Image source={{ uri: pet.photo_uri }} style={styles.photo} />
@@ -107,95 +120,130 @@ export default function PetDetailScreen() {
           {pet.date_of_birth && (
             <Text style={styles.petAge}>{getAge(pet.date_of_birth)} old</Text>
           )}
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => router.push(`/pet/add?petId=${pet.id}`)}
+          >
+            <Ionicons name="pencil" size={16} color={theme.colors.primary} />
+            <Text style={styles.editButtonText}>Edit Pet Info</Text>
+          </TouchableOpacity>
         </View>
 
         <BreedHealthAlerts animalType={pet.animal_type} breed={pet.breed} />
 
-        <View style={styles.tabBar}>
-          {tabs.map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              style={[styles.tab, activeTab === tab.key && styles.tabActive]}
-              onPress={() => setActiveTab(tab.key)}
-            >
-              <Text style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>
-                {tab.label} ({tab.count})
-              </Text>
-            </TouchableOpacity>
-          ))}
+        {/* Health Insights */}
+        {insights.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="pulse" size={20} color={theme.colors.primary} />
+              <Text style={styles.sectionTitle}>Health Insights</Text>
+            </View>
+            {insights.map((insight) => (
+              <HealthInsightCard
+                key={insight.key}
+                insight={insight}
+                onAction={() => handleInsightAction(insight)}
+                onDismiss={() => handleDismiss(insight.key)}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.allClear}>
+            <Ionicons name="checkmark-circle" size={24} color={theme.colors.success} />
+            <Text style={styles.allClearText}>All caught up! No recommendations right now.</Text>
+          </View>
+        )}
+
+        {/* Vaccines Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="shield-checkmark" size={20} color={theme.colors.success} />
+            <Text style={styles.sectionTitle}>Vaccines</Text>
+          </View>
+          {vaccines.length === 0 ? (
+            <Text style={styles.emptyText}>No vaccines recorded</Text>
+          ) : (
+            vaccines.map((v) => (
+              <RecordCard
+                key={v.id}
+                title={v.name}
+                subtitle={formatDateShort(v.date_administered)}
+                iconName="shield-checkmark"
+                iconColor={theme.colors.success}
+                onEdit={() => router.push(`/record/vaccine?petId=${pet.id}&recordId=${v.id}`)}
+                onDelete={async () => { await deleteVaccine(v.id); loadData(); }}
+              />
+            ))
+          )}
+          <TouchableOpacity
+            style={styles.addRecordButton}
+            onPress={() => router.push(`/record/vaccine?petId=${pet.id}`)}
+          >
+            <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
+            <Text style={styles.addRecordText}>Add Vaccine</Text>
+          </TouchableOpacity>
         </View>
 
-        <View style={styles.records}>
-          {activeTab === 'vaccines' && (
-            <>
-              {vaccines.map((v) => (
-                <RecordCard
-                  key={v.id}
-                  title={v.name}
-                  subtitle={formatDateShort(v.date_administered)}
-                  iconName="shield-checkmark"
-                  iconColor={theme.colors.success}
-                  onEdit={() => router.push(`/record/vaccine?petId=${pet.id}&recordId=${v.id}`)}
-                  onDelete={async () => { await deleteVaccine(v.id); loadData(); }}
-                />
-              ))}
-              <TouchableOpacity
-                style={styles.addRecordButton}
-                onPress={() => router.push(`/record/vaccine?petId=${pet.id}`)}
-              >
-                <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
-                <Text style={styles.addRecordText}>Add Vaccine</Text>
-              </TouchableOpacity>
-            </>
+        {/* Allergies Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="warning" size={20} color={theme.colors.warning} />
+            <Text style={styles.sectionTitle}>Allergies</Text>
+          </View>
+          {allergies.length === 0 ? (
+            <Text style={styles.emptyText}>No allergies recorded</Text>
+          ) : (
+            allergies.map((a) => (
+              <RecordCard
+                key={a.id}
+                title={a.name}
+                subtitle={`Severity: ${a.severity}`}
+                detail={JSON.parse(a.reactions).join(', ')}
+                iconName="warning"
+                iconColor={a.severity === 'severe' ? theme.colors.danger : theme.colors.warning}
+                onEdit={() => router.push(`/record/allergy?petId=${pet.id}&recordId=${a.id}`)}
+                onDelete={async () => { await deleteAllergy(a.id); loadData(); }}
+              />
+            ))
           )}
+          <TouchableOpacity
+            style={styles.addRecordButton}
+            onPress={() => router.push(`/record/allergy?petId=${pet.id}`)}
+          >
+            <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
+            <Text style={styles.addRecordText}>Add Allergy</Text>
+          </TouchableOpacity>
+        </View>
 
-          {activeTab === 'allergies' && (
-            <>
-              {allergies.map((a) => (
-                <RecordCard
-                  key={a.id}
-                  title={a.name}
-                  subtitle={`Severity: ${a.severity}`}
-                  detail={JSON.parse(a.reactions).join(', ')}
-                  iconName="warning"
-                  iconColor={a.severity === 'severe' ? theme.colors.danger : theme.colors.warning}
-                  onEdit={() => router.push(`/record/allergy?petId=${pet.id}&recordId=${a.id}`)}
-                  onDelete={async () => { await deleteAllergy(a.id); loadData(); }}
-                />
-              ))}
-              <TouchableOpacity
-                style={styles.addRecordButton}
-                onPress={() => router.push(`/record/allergy?petId=${pet.id}`)}
-              >
-                <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
-                <Text style={styles.addRecordText}>Add Allergy</Text>
-              </TouchableOpacity>
-            </>
+        {/* Medications Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="medkit" size={20} color={theme.colors.primary} />
+            <Text style={styles.sectionTitle}>Medications</Text>
+          </View>
+          {medications.length === 0 ? (
+            <Text style={styles.emptyText}>No medications recorded</Text>
+          ) : (
+            medications.map((m) => (
+              <RecordCard
+                key={m.id}
+                title={m.name}
+                subtitle={`Dosage: ${m.dosage}`}
+                detail={m.instructions || undefined}
+                iconName="medkit"
+                iconColor={theme.colors.primary}
+                onEdit={() => router.push(`/record/medication?petId=${pet.id}&recordId=${m.id}`)}
+                onDelete={async () => { await deleteMedication(m.id); loadData(); }}
+              />
+            ))
           )}
-
-          {activeTab === 'medications' && (
-            <>
-              {medications.map((m) => (
-                <RecordCard
-                  key={m.id}
-                  title={m.name}
-                  subtitle={`Dosage: ${m.dosage}`}
-                  detail={m.instructions || undefined}
-                  iconName="medkit"
-                  iconColor={theme.colors.primary}
-                  onEdit={() => router.push(`/record/medication?petId=${pet.id}&recordId=${m.id}`)}
-                  onDelete={async () => { await deleteMedication(m.id); loadData(); }}
-                />
-              ))}
-              <TouchableOpacity
-                style={styles.addRecordButton}
-                onPress={() => router.push(`/record/medication?petId=${pet.id}`)}
-              >
-                <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
-                <Text style={styles.addRecordText}>Add Medication</Text>
-              </TouchableOpacity>
-            </>
-          )}
+          <TouchableOpacity
+            style={styles.addRecordButton}
+            onPress={() => router.push(`/record/medication?petId=${pet.id}`)}
+          >
+            <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
+            <Text style={styles.addRecordText}>Add Medication</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </>
@@ -217,18 +265,34 @@ const styles = StyleSheet.create({
   petName: { ...theme.typography.h1, color: theme.colors.textPrimary, marginTop: theme.spacing.md },
   petInfo: { ...theme.typography.body, color: theme.colors.textSecondary, marginTop: theme.spacing.xs },
   petAge: { ...theme.typography.bodySmall, color: theme.colors.primary, marginTop: theme.spacing.xs },
-  tabBar: {
-    flexDirection: 'row', backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1, borderBottomColor: theme.colors.border,
+  editButton: {
+    flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs,
+    marginTop: theme.spacing.md, paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md, borderRadius: theme.borderRadius.full,
+    borderWidth: 1, borderColor: theme.colors.primary,
   },
-  tab: {
-    flex: 1, paddingVertical: theme.spacing.md, alignItems: 'center',
-    borderBottomWidth: 3, borderBottomColor: 'transparent',
+  editButtonText: { ...theme.typography.bodySmall, color: theme.colors.primary, fontWeight: '600' },
+  section: {
+    padding: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
-  tabActive: { borderBottomColor: theme.colors.primary },
-  tabText: { ...theme.typography.bodySmall, color: theme.colors.textSecondary, fontWeight: '500' },
-  tabTextActive: { color: theme.colors.primary, fontWeight: '700' },
-  records: { padding: theme.spacing.md },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+  },
+  sectionTitle: {
+    ...theme.typography.h3,
+    color: theme.colors.textPrimary,
+  },
+  emptyText: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.disabled,
+    fontStyle: 'italic',
+    marginBottom: theme.spacing.sm,
+  },
   addRecordButton: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     paddingVertical: theme.spacing.md, gap: theme.spacing.sm,
@@ -236,4 +300,16 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md, borderStyle: 'dashed', marginTop: theme.spacing.sm,
   },
   addRecordText: { ...theme.typography.body, color: theme.colors.primary, fontWeight: '600' },
+  allClear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+    justifyContent: 'center',
+  },
+  allClearText: {
+    ...theme.typography.body,
+    color: theme.colors.success,
+    fontWeight: '500',
+  },
 });
