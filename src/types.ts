@@ -82,6 +82,15 @@ export interface Medication {
   created_at: string;
 }
 
+export interface Document {
+  id: number;
+  pet_id: number;
+  name: string;
+  file_uri: string;
+  file_type: 'photo' | 'pdf';
+  created_at: string;
+}
+
 export interface HealthInsight {
   key: string;
   type: 'vaccine_overdue' | 'vaccine_missing' | 'screening_due' | 'age_milestone' | 'breed_watch';
@@ -91,4 +100,9 @@ export interface HealthInsight {
   actionType: 'add_vaccine' | 'schedule_vet' | 'add_record' | 'info_only';
   actionLabel: string;
   actionParams?: { petId: number; prefillName?: string };
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
 }
