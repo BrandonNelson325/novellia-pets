@@ -90,16 +90,13 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, backgroundColor: theme.colors.primaryDark },
+  wrapper: { flex: 1, backgroundColor: theme.colors.background },
   container: { flexGrow: 1, justifyContent: 'center' },
-  logoContainer: { alignItems: 'center', paddingTop: theme.spacing.xxl },
-  logo: { width: 160, height: 160, borderRadius: theme.borderRadius.xl },
+  logoContainer: { alignItems: 'center', paddingTop: 60 },
+  logo: { width: 220, height: 220, borderRadius: theme.borderRadius.xl },
   form: {
-    backgroundColor: theme.colors.background,
-    borderTopLeftRadius: theme.borderRadius.xl,
-    borderTopRightRadius: theme.borderRadius.xl,
-    marginTop: theme.spacing.xl,
     padding: theme.spacing.lg,
+    paddingBottom: 100,
     flex: 1,
   },
   title: { ...theme.typography.h1, color: theme.colors.textPrimary, marginBottom: theme.spacing.xs },

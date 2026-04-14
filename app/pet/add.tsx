@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, Image, StyleSheet,
   ScrollView, ActivityIndicator, Alert, Platform,
-  KeyboardAvoidingView, Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';

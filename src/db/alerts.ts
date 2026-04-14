@@ -17,15 +17,3 @@ export async function dismissAlert(petId: number, alertKey: string): Promise<voi
   );
 }
 
-export async function undismissAlert(petId: number, alertKey: string): Promise<void> {
-  const db = await getDatabase();
-  await db.runAsync(
-    'DELETE FROM dismissed_alerts WHERE pet_id = ? AND alert_key = ?',
-    [petId, alertKey]
-  );
-}
-
-export async function clearDismissedAlerts(petId: number): Promise<void> {
-  const db = await getDatabase();
-  await db.runAsync('DELETE FROM dismissed_alerts WHERE pet_id = ?', [petId]);
-}

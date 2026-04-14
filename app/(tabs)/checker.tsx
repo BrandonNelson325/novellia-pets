@@ -4,7 +4,7 @@ import {
   TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { getPetsByUser } from '../../src/db/pets';
 import { getVaccinesByPet } from '../../src/db/records';
@@ -212,7 +212,7 @@ export default function CheckerScreen() {
                 style={styles.optionCard}
                 onPress={() => handleSelectPet(pet)}
               >
-                <Text style={styles.optionEmoji}>{icon}</Text>
+                <MaterialCommunityIcons name={(icon as any) || 'paw'} size={28} color={theme.colors.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.optionTitle}>{pet.name}</Text>
                   <Text style={styles.optionSub}>{pet.breed || pet.animal_type}</Text>
@@ -237,9 +237,11 @@ export default function CheckerScreen() {
         {/* Pet info bar */}
         <View style={styles.petBar}>
           <View style={styles.petBarLeft}>
-            <Text style={styles.petBarEmoji}>
-              {ANIMAL_TYPES.find((a) => a.value === selectedPet?.animal_type)?.icon}
-            </Text>
+            <MaterialCommunityIcons
+              name={(ANIMAL_TYPES.find((a) => a.value === selectedPet?.animal_type)?.icon as any) || 'paw'}
+              size={20}
+              color={theme.colors.primary}
+            />
             <Text style={styles.petBarName} numberOfLines={1}>
               {selectedPet?.name} — {selectedPet?.breed || selectedPet?.animal_type}
               {selectedPet?.date_of_birth ? `, ${getAge(selectedPet.date_of_birth)}` : ''}
@@ -252,6 +254,7 @@ export default function CheckerScreen() {
 
         {/* Messages */}
         <FlatList
+          style={{ flex: 1 }}
           ref={chatListRef}
           data={messages}
           keyExtractor={(_, i) => i.toString()}
@@ -513,7 +516,6 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md, marginBottom: theme.spacing.sm,
     borderWidth: 1, borderColor: theme.colors.border,
   },
-  optionEmoji: { fontSize: 32 },
   optionTitle: { ...theme.typography.body, fontWeight: '600', color: theme.colors.textPrimary },
   optionSub: { ...theme.typography.bodySmall, color: theme.colors.textSecondary },
 
@@ -524,7 +526,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface, borderBottomWidth: 1, borderBottomColor: theme.colors.border,
   },
   petBarLeft: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flex: 1 },
-  petBarEmoji: { fontSize: 20 },
   petBarName: { ...theme.typography.bodySmall, color: theme.colors.textPrimary, fontWeight: '500' },
   skipLink: { ...theme.typography.bodySmall, color: theme.colors.primary, fontWeight: '600' },
   chatList: { paddingVertical: theme.spacing.md },

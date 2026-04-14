@@ -206,6 +206,3 @@ export function getBreedRisks(animalType: AnimalType, breed: string): HealthRisk
   return match?.risks ?? null;
 }
 
-export function getAvailableBreeds(animalType: AnimalType): string[] {
-  return BREED_MAP[animalType].map((b) => b.breed);
-}

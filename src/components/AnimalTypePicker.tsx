@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ANIMAL_TYPES, type AnimalType } from '../types';
 import { theme } from '../theme';
 
@@ -18,7 +19,7 @@ export function AnimalTypePicker({ selected, onSelect }: Props) {
             style={[styles.option, selected === animal.value && styles.optionSelected]}
             onPress={() => onSelect(animal.value)}
           >
-            <Text style={styles.icon}>{animal.icon}</Text>
+            <MaterialCommunityIcons name={animal.icon as any} size={32} color={selected === animal.value ? theme.colors.primary : theme.colors.textSecondary} />
             <Text style={[styles.optionLabel, selected === animal.value && styles.optionLabelSelected]}>
               {animal.label}
             </Text>
@@ -51,7 +52,6 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
     backgroundColor: '#FEF0EC',
   },
-  icon: { fontSize: 28, marginBottom: theme.spacing.xs },
   optionLabel: { ...theme.typography.caption, color: theme.colors.textSecondary },
   optionLabelSelected: { color: theme.colors.primary, fontWeight: '600' },
 });

@@ -1,5 +1,4 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -41,10 +40,6 @@ export async function scheduleVaccineReminder(
   });
 
   return id;
-}
-
-export async function cancelNotification(notificationId: string): Promise<void> {
-  await Notifications.cancelScheduledNotificationAsync(notificationId);
 }
 
 export async function cancelAllNotifications(): Promise<void> {

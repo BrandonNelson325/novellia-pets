@@ -1,5 +1,5 @@
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { Pet } from '../types';
 import { ANIMAL_TYPES } from '../types';
 import { getAge } from '../utils/dates';
@@ -20,13 +20,13 @@ export function PetCard({ pet, onPress, alertCount }: Props) {
         <Image source={{ uri: pet.photo_uri }} style={styles.photo} />
       ) : (
         <View style={styles.photoPlaceholder}>
-          <Text style={styles.photoEmoji}>{animalInfo?.icon ?? '🐾'}</Text>
+          <MaterialCommunityIcons name={(animalInfo?.icon as any) ?? 'paw'} size={32} color={theme.colors.primary} />
         </View>
       )}
       <View style={styles.info}>
         <Text style={styles.name}>{pet.name}</Text>
         <Text style={styles.detail}>
-          {animalInfo?.icon} {animalInfo?.label} {pet.breed ? `· ${pet.breed}` : ''}
+          {animalInfo?.label} {pet.breed ? `· ${pet.breed}` : ''}
         </Text>
         {pet.date_of_birth && (
           <Text style={styles.age}>{getAge(pet.date_of_birth)}</Text>
@@ -62,7 +62,6 @@ const styles = StyleSheet.create({
     width: 64, height: 64, borderRadius: theme.borderRadius.md,
     backgroundColor: '#FEF0EC', justifyContent: 'center', alignItems: 'center',
   },
-  photoEmoji: { fontSize: 32 },
   info: { flex: 1, marginLeft: theme.spacing.md },
   name: { ...theme.typography.h3, color: theme.colors.textPrimary },
   detail: { ...theme.typography.bodySmall, color: theme.colors.textSecondary, marginTop: 2 },

@@ -1,10 +1,10 @@
 export type AnimalType = 'dog' | 'cat' | 'bird' | 'monkey';
 
 export const ANIMAL_TYPES: { label: string; value: AnimalType; icon: string }[] = [
-  { label: 'Dog', value: 'dog', icon: '🐕' },
-  { label: 'Cat', value: 'cat', icon: '🐈' },
-  { label: 'Bird', value: 'bird', icon: '🐦' },
-  { label: 'Monkey', value: 'monkey', icon: '🐒' },
+  { label: 'Dog', value: 'dog', icon: 'dog' },
+  { label: 'Cat', value: 'cat', icon: 'cat' },
+  { label: 'Bird', value: 'bird', icon: 'bird' },
+  { label: 'Monkey', value: 'monkey', icon: 'baby-face-outline' },
 ];
 
 export type Severity = 'mild' | 'severe';
@@ -20,16 +20,6 @@ export const REACTIONS = [
   'Hair Loss',
   'Lethargy',
   'Difficulty Breathing',
-] as const;
-
-export type Reaction = (typeof REACTIONS)[number];
-
-export const SECURITY_QUESTIONS = [
-  'What was the name of your first pet?',
-  'What city were you born in?',
-  'What is your mother\'s maiden name?',
-  'What was the name of your elementary school?',
-  'What is your favorite movie?',
 ] as const;
 
 export interface User {

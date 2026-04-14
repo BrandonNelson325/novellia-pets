@@ -67,6 +67,16 @@ async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
       FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pet_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      file_uri TEXT NOT NULL,
+      file_type TEXT NOT NULL DEFAULT 'photo',
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS dismissed_alerts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       pet_id INTEGER NOT NULL,
@@ -83,15 +93,3 @@ async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
   try { await database.execAsync(`CREATE TABLE IF NOT EXISTS dismissed_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, pet_id INTEGER NOT NULL, alert_key TEXT NOT NULL, dismissed_at TEXT DEFAULT (datetime('now')), FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE, UNIQUE(pet_id, alert_key))`); } catch {}
 }
 
-export async function resetDatabase(): Promise<void> {
-  const database = await getDatabase();
-  await database.execAsync(`
-    DROP TABLE IF EXISTS dismissed_alerts;
-    DROP TABLE IF EXISTS medications;
-    DROP TABLE IF EXISTS allergies;
-    DROP TABLE IF EXISTS vaccines;
-    DROP TABLE IF EXISTS pets;
-    DROP TABLE IF EXISTS users;
-  `);
-  await runMigrations(database);
-}

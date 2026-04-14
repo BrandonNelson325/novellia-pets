@@ -1,7 +1,7 @@
 import type { Pet, Vaccine, Allergy, Medication, ChatMessage } from '../types';
 import { getAge } from './dates';
 
-const CLAUDE_API_KEY = 'YOUR_API_KEY_HERE';
+const CLAUDE_API_KEY = '';
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 

@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
-import { cancelAllNotifications } from '../../src/utils/notifications';
+import { cancelAllNotifications, requestNotificationPermissions } from '../../src/utils/notifications';
+import * as Notifications from 'expo-notifications';
 import { FormField } from '../../src/components/FormField';
 import { theme } from '../../src/theme';
 
@@ -128,6 +129,31 @@ export default function SettingsScreen() {
             <Ionicons name="information-circle-outline" size={20} color={theme.colors.textSecondary} />
             <Text style={styles.menuLabel}>Version 1.0.0 (Beta)</Text>
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Demo Tools</Text>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={async () => {
+              const granted = await requestNotificationPermissions();
+              if (!granted) {
+                Alert.alert('Permission Denied', 'Enable notifications in Settings to test this.');
+                return;
+              }
+              await Notifications.scheduleNotificationAsync({
+                content: {
+                  title: 'Vaccination Reminder',
+                  body: 'Rumi is due for their Rabies vaccine. Schedule a vet visit!',
+                },
+                trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
+              });
+              Alert.alert('Notification Scheduled', 'You\'ll see a notification in 5 seconds. Switch to the home screen to see it.');
+            }}
+          >
+            <Ionicons name="notifications-outline" size={20} color={theme.colors.primary} />
+            <Text style={[styles.menuLabel, { color: theme.colors.primary }]}>Test Notification (5 sec)</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.betaWarning}>

@@ -1,4 +1,4 @@
-import { ScrollView, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { theme } from '../theme';
 
 const SUGGESTIONS = [
@@ -18,30 +18,46 @@ interface Props {
 
 export function SuggestionChips({ onSelect }: Props) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
-    >
-      {SUGGESTIONS.map((text) => (
-        <TouchableOpacity
-          key={text}
-          style={styles.chip}
-          onPress={() => onSelect(text)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.chipText}>{text}</Text>
-        </TouchableOpacity>
-      ))}
-    </ScrollView>
+    <View style={styles.wrapper}>
+      <Text style={styles.label}>Quick suggestions:</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.container}
+      >
+        {SUGGESTIONS.map((text) => (
+          <TouchableOpacity
+            key={text}
+            style={styles.chip}
+            onPress={() => onSelect(text)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.chipText}>{text}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+    paddingTop: theme.spacing.sm,
+  },
+  label: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.xs,
+  },
   container: {
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
     gap: theme.spacing.sm,
+    alignItems: 'center',
   },
   chip: {
     paddingHorizontal: theme.spacing.md,

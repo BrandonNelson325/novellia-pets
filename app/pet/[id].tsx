@@ -4,11 +4,14 @@ import {
   StyleSheet, Alert, ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPickerExpo from 'expo-document-picker';
 import { getPetById, deletePet } from '../../src/db/pets';
 import { getVaccinesByPet, deleteVaccine } from '../../src/db/records';
 import { getAllergiesByPet, deleteAllergy } from '../../src/db/records';
 import { getMedicationsByPet, deleteMedication } from '../../src/db/records';
+import { getDocumentsByPet, createDocument, deleteDocument } from '../../src/db/documents';
 import { getDismissedAlerts, dismissAlert } from '../../src/db/alerts';
 import { analyzeHealth } from '../../src/utils/healthAnalyzer';
 import { RecordCard } from '../../src/components/RecordCard';
@@ -18,7 +21,7 @@ import { sharePetSummaryPDF } from '../../src/utils/share';
 import { ANIMAL_TYPES } from '../../src/types';
 import { getAge, formatDateShort } from '../../src/utils/dates';
 import { theme } from '../../src/theme';
-import type { Pet, Vaccine, Allergy, Medication, HealthInsight } from '../../src/types';
+import type { Pet, Vaccine, Allergy, Medication, HealthInsight, Document } from '../../src/types';
 
 export default function PetDetailScreen() {
   const router = useRouter();
@@ -27,22 +30,25 @@ export default function PetDetailScreen() {
   const [vaccines, setVaccines] = useState<Vaccine[]>([]);
   const [allergies, setAllergies] = useState<Allergy[]>([]);
   const [medications, setMedications] = useState<Medication[]>([]);
+  const [documents, setDocuments] = useState<Document[]>([]);
   const [insights, setInsights] = useState<HealthInsight[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     const petId = Number(id);
-    const [p, v, a, m, dismissed] = await Promise.all([
+    const [p, v, a, m, docs, dismissed] = await Promise.all([
       getPetById(petId),
       getVaccinesByPet(petId),
       getAllergiesByPet(petId),
       getMedicationsByPet(petId),
+      getDocumentsByPet(petId),
       getDismissedAlerts(petId),
     ]);
     setPet(p);
     setVaccines(v);
     setAllergies(a);
     setMedications(m);
+    setDocuments(docs);
     if (p) {
       setInsights(analyzeHealth(p, v, a, m, dismissed));
     }
@@ -74,6 +80,53 @@ export default function PetDetailScreen() {
     } else {
       handleDismiss(insight.key);
     }
+  }
+
+  function showDocumentOptions() {
+    Alert.alert('Upload Document', 'Choose a source', [
+      { text: 'Take Photo', onPress: () => pickDocumentPhoto(true) },
+      { text: 'Photo Library', onPress: () => pickDocumentPhoto(false) },
+      { text: 'Choose PDF', onPress: pickPDF },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
+  async function pickDocumentPhoto(fromCamera: boolean) {
+    const permission = fromCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission Required', `Please grant ${fromCamera ? 'camera' : 'photo library'} access.`);
+      return;
+    }
+    const result = fromCamera
+      ? await ImagePicker.launchCameraAsync({ quality: 0.8 })
+      : await ImagePicker.launchImageLibraryAsync({ quality: 0.8 });
+    if (!result.canceled && result.assets[0]) {
+      const uri = result.assets[0].uri;
+      const fileName = uri.split('/').pop() || 'Photo';
+      await createDocument(Number(id), fileName, uri, 'photo');
+      loadData();
+    }
+  }
+
+  async function pickPDF() {
+    const result = await DocumentPickerExpo.getDocumentAsync({
+      type: 'application/pdf',
+      copyToCacheDirectory: true,
+    });
+    if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0];
+      await createDocument(Number(id), asset.name || 'Document', asset.uri, 'pdf');
+      loadData();
+    }
+  }
+
+  async function handleDeleteDocument(docId: number, docName: string) {
+    Alert.alert('Delete Document', `Delete "${docName}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => { await deleteDocument(docId); loadData(); } },
+    ]);
   }
 
   if (loading || !pet) {
@@ -110,12 +163,12 @@ export default function PetDetailScreen() {
             <Image source={{ uri: pet.photo_uri }} style={styles.photo} />
           ) : (
             <View style={styles.photoPlaceholder}>
-              <Text style={{ fontSize: 48 }}>{animalInfo?.icon}</Text>
+              <MaterialCommunityIcons name={(animalInfo?.icon as any) ?? 'paw'} size={48} color={theme.colors.primary} />
             </View>
           )}
           <Text style={styles.petName}>{pet.name}</Text>
           <Text style={styles.petInfo}>
-            {animalInfo?.icon} {animalInfo?.label} {pet.breed ? `· ${pet.breed}` : ''}
+            {animalInfo?.label} {pet.breed ? `· ${pet.breed}` : ''}
           </Text>
           {pet.date_of_birth && (
             <Text style={styles.petAge}>{getAge(pet.date_of_birth)} old</Text>
@@ -245,6 +298,41 @@ export default function PetDetailScreen() {
             <Text style={styles.addRecordText}>Add Medication</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Documents Section */}
+        <View style={[styles.section, { borderBottomWidth: 0 }]}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="document-attach" size={20} color="#6B7280" />
+            <Text style={styles.sectionTitle}>Documents</Text>
+          </View>
+          {documents.length === 0 ? (
+            <Text style={styles.emptyText}>No documents uploaded</Text>
+          ) : (
+            documents.map((doc) => (
+              <TouchableOpacity key={doc.id} style={styles.documentRow}>
+                <Ionicons
+                  name={doc.file_type === 'pdf' ? 'document-text' : 'image'}
+                  size={24}
+                  color={doc.file_type === 'pdf' ? theme.colors.danger : theme.colors.primary}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.documentName} numberOfLines={1}>{doc.name}</Text>
+                  <Text style={styles.documentType}>{doc.file_type === 'pdf' ? 'PDF Document' : 'Photo'}</Text>
+                </View>
+                <TouchableOpacity onPress={() => handleDeleteDocument(doc.id, doc.name)} hitSlop={8}>
+                  <Ionicons name="trash-outline" size={18} color={theme.colors.danger} />
+                </TouchableOpacity>
+              </TouchableOpacity>
+            ))
+          )}
+          <TouchableOpacity
+            style={styles.addRecordButton}
+            onPress={showDocumentOptions}
+          >
+            <Ionicons name="cloud-upload-outline" size={20} color={theme.colors.primary} />
+            <Text style={styles.addRecordText}>Upload Document</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </>
   );
@@ -312,4 +400,11 @@ const styles = StyleSheet.create({
     color: theme.colors.success,
     fontWeight: '500',
   },
+  documentRow: {
+    flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md,
+    backgroundColor: theme.colors.surface, borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md, marginBottom: theme.spacing.sm,
+  },
+  documentName: { ...theme.typography.body, fontWeight: '500', color: theme.colors.textPrimary },
+  documentType: { ...theme.typography.caption, color: theme.colors.textSecondary, marginTop: 1 },
 });
